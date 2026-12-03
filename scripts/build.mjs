@@ -40,15 +40,19 @@ const near = (t) => clamp(1 - toNose(t) / 80, 0, 1)
 
 const lookAt = ([x, y]) => [clamp((x - CX) / 330, -1, 1), clamp((y - 100) / 110, -1, 1)]
 
-// [time, x, y], straight lines between them, short gaps read as quick eye darts
-const GLANCES = [[0, 0, 0], [0.07, 0, 0], [0.08, 0.85, -0.35], [0.12, 0.85, -0.35], [0.13, -0.6, 0.3], [0.155, -0.6, 0.3]]
-const AFTER = [[0.785, -1, 0.55], [0.86, -1, 0.55], [0.875, 0, 0], [1, 0, 0]]
+// [time, x, y], the eyes ease from one point to the next and rest where two points match
+const GLANCES = [[0, 0, 0], [0.055, 0, 0], [0.085, 0.85, -0.35], [0.12, 0.85, -0.35], [0.15, -0.6, 0.3]]
+// they keep staring where the cursor left before drifting back
+const GONE = lookAt(PATH.at(-1).slice(1))
+const AFTER = [[0.785, ...GONE], [0.845, ...GONE], [0.875, 0, 0], [1, 0, 0]]
+// the eyes hold the last glance until the cursor peeks in, then ease over to it instead of snapping
+const NOTICE = [0.205, 0.235]
 
 function keyed(points, t) {
   const i = points.findIndex(([time]) => time > t)
   if (i <= 0) return points.at(-1).slice(1)
   const [a, ax, ay] = points[i - 1], [b, bx, by] = points[i]
-  const k = (t - a) / (b - a)
+  const k = smooth((t - a) / (b - a))
   return [lerp(ax, bx, k), lerp(ay, by, k)]
 }
 
@@ -57,7 +61,9 @@ function gaze(t) {
   if (t < AFTER[0][0]) {
     // eyes trail the cursor a little instead of being glued to it
     const [gx, gy] = lookAt(cursor(Math.max(PATH[0][0], t - 0.008)))
-    return [gx, gy + 0.5 * near(t)]
+    const [sx, sy] = GLANCES.at(-1).slice(1)
+    const k = smooth(phase(t, NOTICE))
+    return [lerp(sx, gx, k), lerp(sy, gy + 0.5 * near(t), k)]
   }
   return keyed(AFTER, t)
 }
