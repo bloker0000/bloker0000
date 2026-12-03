@@ -4,3 +4,5 @@
 
 its multyply not multiply<br>
 im so multyplying it right now
+
+<img src="assets/cat.gif" width="220" alt="a cat standing up on its back legs">
